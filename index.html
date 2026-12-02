@@ -1,0 +1,2389 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>여행 가계부</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="여행 경비를 동행자와 함께 기록하고, 환율 계산과 N분의 1 정산까지 한 번에. 설치 없이 쓰는 여행용 가계부.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🧳</text></svg>">
+
+<!--
+  ┌──────────────────────────────────────────────────────────────┐
+  │  Firebase 설정 (선택)                                        │
+  │                                                              │
+  │  동행자와 실시간으로 함께 쓰려면 Firebase Realtime Database   │
+  │  설정값을 아래에 붙여 넣고 저장하세요. 비워 두면 '로컬 체험    │
+  │  모드'로 이 기기에만 저장됩니다.                              │
+  │                                                              │
+  │  앱의 [설정·공유] 탭에서도 같은 값을 넣을 수 있어요.           │
+  │  (그때는 이 파일을 고치지 않아도 됩니다)                       │
+  └──────────────────────────────────────────────────────────────┘
+-->
+<script>
+window.DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+</script>
+
+<style>
+:root{
+  --bg:#f3f5f7;
+  --bg-soft:#e9edf1;
+  --card:#ffffff;
+  --ink:#141a20;
+  --ink-2:#39424d;
+  --muted:#75808d;
+  --line:#e2e7ec;
+  --brand:#0f766e;
+  --brand-strong:#0b5f59;
+  --brand-soft:#e3f2ef;
+  --on-brand:#ffffff;
+  --warn:#a16207;
+  --warn-soft:#fdf3d7;
+  --danger:#c62828;
+  --danger-soft:#fdecec;
+  --pos:#0f766e;
+  --neg:#c62828;
+  --header-bg:rgba(243,245,247,.86);
+  --nav-bg:rgba(255,255,255,.94);
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 12px 32px -22px rgba(16,24,40,.55);
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101519;
+    --bg-soft:#1a2229;
+    --card:#171f26;
+    --ink:#eef2f5;
+    --ink-2:#c6cfd8;
+    --muted:#8b96a3;
+    --line:#29333d;
+    --brand:#2dd4bf;
+    --brand-strong:#5eead4;
+    --brand-soft:#10322e;
+    --on-brand:#062a27;
+    --warn:#fbbf24;
+    --warn-soft:#3a2c10;
+    --danger:#f87171;
+    --danger-soft:#3a1a1a;
+    --pos:#34d399;
+    --neg:#f87171;
+    --header-bg:rgba(16,21,25,.86);
+    --nav-bg:rgba(23,31,38,.94);
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 14px 34px -22px rgba(0,0,0,.9);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+body.modal-open{overflow:hidden}
+button{font-family:inherit;font-size:inherit;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
+a{color:var(--brand-strong)}
+h1,h2,h3,p{margin:0}
+
+/* ---------- header ---------- */
+.app-header{
+  position:sticky;top:0;z-index:30;
+  background:var(--header-bg);
+  -webkit-backdrop-filter:saturate(1.4) blur(14px);
+  backdrop-filter:saturate(1.4) blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.header-inner{
+  max-width:880px;margin:0 auto;padding:11px 16px;
+  display:flex;align-items:center;gap:12px;justify-content:space-between;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{
+  width:38px;height:38px;flex:0 0 38px;border-radius:12px;
+  display:grid;place-items:center;font-size:19px;
+  background:linear-gradient(140deg,#0f766e,#14b8a6);
+  box-shadow:0 6px 14px -8px rgba(15,118,110,.9);
+}
+.brand-text{min-width:0}
+.brand-text h1{
+  font-size:16.5px;font-weight:750;letter-spacing:-.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;
+}
+.brand-text p{font-size:11.5px;color:var(--muted);margin-top:1px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 9px;border-radius:999px;border:1px solid transparent;
+  font-size:11px;font-weight:700;white-space:nowrap;
+}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}
+.badge-local{background:var(--warn-soft);color:var(--warn);border-color:rgba(161,98,7,.16)}
+.badge-connecting{background:var(--bg-soft);color:var(--muted);border-color:var(--line)}
+.badge-live{background:var(--brand-soft);color:var(--brand-strong);border-color:rgba(15,118,110,.18)}
+.badge-live::before{animation:pulse 1.8s ease-in-out infinite}
+.badge-error{background:var(--danger-soft);color:var(--danger);border-color:rgba(198,40,40,.18)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ---------- layout ---------- */
+.container{
+  max-width:880px;margin:0 auto;
+  padding:14px 16px calc(160px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:14px;
+}
+.tab-panel{display:flex;flex-direction:column;gap:14px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:15px 16px;box-shadow:var(--shadow);
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:750;letter-spacing:-.15px}
+.hint{font-size:12px;color:var(--muted);line-height:1.55}
+.muted{color:var(--muted)}
+
+/* ---------- stats ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:9px}
+.stat{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:11px 13px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--shadow);
+}
+.stat-label{font-size:11px;color:var(--muted);font-weight:600}
+.stat-value{font-size:17px;font-weight:760;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.stat-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- toolbar ---------- */
+.toolbar{padding:11px 12px;display:flex;flex-direction:column;gap:9px}
+.search-row{display:flex;gap:8px}
+.search-row input[type=search]{
+  flex:1;min-width:0;border:1px solid var(--line);background:var(--bg-soft);
+  border-radius:11px;padding:9px 12px;
+}
+.search-row input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+.search-row select{
+  flex:0 0 38%;max-width:170px;border:1px solid var(--line);background:var(--bg-soft);
+  border-radius:11px;padding:9px 8px;
+}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;border:1px solid var(--line);background:var(--card);
+  padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--ink-2);
+  cursor:pointer;transition:.15s;
+}
+.chip.active{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+
+/* ---------- expense list ---------- */
+.expense-list{display:flex;flex-direction:column}
+.day-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:10px 4px 6px;font-size:12px;font-weight:700;color:var(--muted);
+}
+.day-head:first-child{padding-top:2px}
+.day-head span:last-child{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.expense{
+  display:flex;align-items:center;gap:10px;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:10px 11px;margin-bottom:7px;box-shadow:var(--shadow);
+}
+.exp-icon{
+  flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:var(--bg-soft);
+  display:grid;place-items:center;font-size:17px;
+}
+.exp-main{flex:1;min-width:0}
+.exp-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.exp-title{
+  font-size:14.5px;font-weight:650;letter-spacing:-.1px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.exp-amount{font-size:14.5px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.exp-meta{font-size:11.5px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exp-actions{display:flex;gap:2px;flex:0 0 auto}
+.icon-btn{
+  width:32px;height:32px;border:0;background:transparent;border-radius:9px;
+  display:grid;place-items:center;font-size:15px;color:var(--muted);cursor:pointer;
+}
+.icon-btn:hover{background:var(--bg-soft);color:var(--ink)}
+.icon-btn.danger:hover{background:var(--danger-soft);color:var(--danger)}
+
+/* ---------- empty ---------- */
+.empty{
+  text-align:center;padding:34px 16px;border:1px dashed var(--line);
+  border-radius:16px;background:var(--card);
+}
+.empty.small{padding:18px 10px;border:0;background:transparent}
+.empty-emoji{font-size:30px;line-height:1}
+.empty-title{font-size:14px;font-weight:700;margin-top:8px}
+.empty-desc{font-size:12.5px;color:var(--muted);margin-top:3px;margin-bottom:12px}
+
+/* ---------- buttons / fields ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  padding:9px 14px;border-radius:11px;font-size:13.5px;font-weight:650;
+  cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.btn:hover{background:var(--bg-soft)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.primary:hover{background:var(--brand-strong);border-color:var(--brand-strong)}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 10px;font-size:12.5px;border-radius:9px}
+.btn.danger-ghost{color:var(--danger);border-color:rgba(198,40,40,.28);background:transparent}
+.btn.danger-ghost:hover{background:var(--danger-soft)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.link-btn{
+  border:0;background:transparent;color:var(--brand-strong);
+  font-size:12px;font-weight:650;cursor:pointer;padding:0;
+}
+.field{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.field > span,.field-head > span{font-size:12px;font-weight:650;color:var(--muted)}
+.field-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.field input,.field select,.field textarea{
+  width:100%;border:1px solid var(--line);background:var(--bg-soft);
+  border-radius:11px;padding:10px 12px;outline:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft);background:var(--card);
+}
+.field textarea{resize:vertical;min-height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.check input{width:17px;height:17px;accent-color:var(--brand);margin:0}
+.check-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  background:var(--bg-soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+}
+.rate-list{display:flex;flex-direction:column;gap:7px}
+.rate-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rate-ccy{font-size:12.5px;color:var(--ink-2);min-width:0}
+.rate-ccy b{font-weight:750;margin-right:4px}
+.rate-input{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);flex:0 0 132px}
+.rate-input input{
+  width:100%;border:1px solid var(--line);background:var(--bg-soft);border-radius:9px;
+  padding:7px 9px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;
+}
+.traveler-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.traveler-row input{
+  flex:1;min-width:0;border:1px solid var(--line);background:var(--bg-soft);
+  border-radius:10px;padding:9px 11px;font-size:15px;
+}
+.copy-row{display:flex;gap:7px;margin-top:8px}
+.copy-row input{
+  flex:1;min-width:0;border:1px solid var(--line);background:var(--bg-soft);
+  border-radius:11px;padding:9px 11px;font-size:13px;color:var(--ink-2);
+}
+
+/* ---------- table ---------- */
+.table-wrap{overflow-x:auto;margin:2px -4px 0;padding:0 4px}
+.table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.table th{
+  text-align:left;font-size:11.5px;color:var(--muted);font-weight:650;
+  padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.table th:not(:first-child),.table td:not(:first-child){text-align:right}
+.table td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.table tr:last-child td{border-bottom:0}
+.name-cell{font-weight:650;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.diff-pos{color:var(--pos);font-weight:750}
+.diff-neg{color:var(--neg);font-weight:750}
+.diff-zero{color:var(--muted)}
+
+/* ---------- transfers ---------- */
+.transfer{
+  display:flex;align-items:center;gap:10px;padding:10px 2px;
+  border-bottom:1px solid var(--line);font-size:13.5px;
+}
+.transfer:last-child{border-bottom:0}
+.transfer-no{
+  flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:var(--brand-soft);
+  color:var(--brand-strong);font-size:11.5px;font-weight:750;display:grid;place-items:center;
+}
+.transfer-route{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.transfer-route .arrow{color:var(--muted);margin:0 2px}
+.transfer-amount{font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- summary ---------- */
+.cat-row{margin-top:11px}
+.cat-row:first-of-type{margin-top:4px}
+.cat-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13px}
+.cat-name{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-amount{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cat-amount em{font-style:normal;font-weight:500;font-size:11.5px;color:var(--muted);margin-left:3px}
+.bar{height:8px;border-radius:999px;background:var(--bg-soft);overflow:hidden;margin-top:5px}
+.bar > i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0d9488,#2dd4bf);transition:width .3s ease}
+.ccy-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.ccy-row:last-of-type{border-bottom:0}
+.ccy-row span{color:var(--muted)}
+.ccy-row b{font-variant-numeric:tabular-nums}
+
+/* ---------- fab ---------- */
+.fab{
+  position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:35;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:13px 19px;border:0;border-radius:999px;
+  background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;
+  font-size:14px;font-weight:750;letter-spacing:-.2px;cursor:pointer;
+  box-shadow:0 12px 26px -10px rgba(15,118,110,.75),0 2px 6px rgba(0,0,0,.12);
+}
+.fab:active{transform:translateY(1px)}
+
+/* ---------- tab bar ---------- */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  display:flex;gap:2px;
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  background:var(--nav-bg);border-top:1px solid var(--line);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.tabbar button{
+  flex:1;border:0;background:transparent;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 2px 4px;border-radius:12px;font-size:10.5px;font-weight:650;cursor:pointer;
+  transition:color .15s,background .15s;
+}
+.tabbar button.active{color:var(--brand-strong);background:var(--brand-soft)}
+.tabbar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:760px){
+  .tabbar{
+    left:50%;right:auto;transform:translateX(-50%);
+    width:min(560px,calc(100% - 32px));bottom:16px;
+    border:1px solid var(--line);border-radius:999px;
+    padding:6px;box-shadow:0 16px 34px -18px rgba(0,0,0,.45);
+  }
+  .fab{bottom:98px;right:max(16px,calc(50% - 440px))}
+  .brand-text h1{max-width:none}
+}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(12,18,24,.55);padding:0;
+}
+.modal-card{
+  width:100%;max-width:540px;max-height:92vh;overflow-y:auto;
+  background:var(--card);border-radius:20px 20px 0 0;
+  padding:16px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,.25);
+  animation:sheet .2s ease-out;
+}
+@keyframes sheet{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.modal-head h2{font-size:16px;font-weight:750}
+.modal-actions{display:flex;gap:8px;margin-top:18px}
+.modal-actions .btn{flex:1;padding:12px}
+@media (min-width:600px){
+  .modal{align-items:center}
+  .modal-card{border-radius:20px;max-height:88vh}
+}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));z-index:80;
+  transform:translate(-50%,8px);opacity:0;transition:opacity .2s,transform .2s;
+  background:rgba(20,26,32,.94);color:#fff;font-size:13px;font-weight:600;
+  padding:10px 16px;border-radius:999px;max-width:88vw;text-align:center;
+  pointer-events:none;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (min-width:760px){.toast{bottom:100px}}
+
+/* ---------- misc ---------- */
+.footer-note{text-align:center;font-size:11px;color:var(--muted);padding:4px 0 0;line-height:1.7}
+.divider{height:1px;background:var(--line);margin:12px 0}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;color:var(--muted)}
+.kv b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:380px){
+  .field-row{grid-template-columns:1fr}
+  .check-grid{grid-template-columns:1fr}
+  .exp-title{font-size:14px}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">🧳</div>
+      <div class="brand-text">
+        <h1 id="tripTitle">여행 가계부</h1>
+        <p id="tripSubtitle">동행자와 함께 쓰는 지출 기록</p>
+      </div>
+    </div>
+    <span id="modeBadge" class="badge badge-local">로컬 체험 모드</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ============ 지출 내역 ============ -->
+  <section id="tab-list" class="tab-panel" role="tabpanel">
+    <div class="stat-grid" id="listStats"></div>
+
+    <div class="card toolbar">
+      <div class="search-row">
+        <input id="searchInput" type="search" placeholder="항목명으로 검색" autocomplete="off" aria-label="지출 검색">
+        <select id="payerFilter" aria-label="결제자 필터"></select>
+      </div>
+      <div class="chips" id="categoryChips" role="group" aria-label="카테고리 필터"></div>
+    </div>
+
+    <div id="expenseList" class="expense-list"></div>
+  </section>
+
+  <!-- ============ 정산 ============ -->
+  <section id="tab-settle" class="tab-panel" role="tabpanel" hidden>
+    <div class="stat-grid" id="settleTop"></div>
+    <div class="card" id="settlePeople"></div>
+    <div class="card" id="settleTransfers"></div>
+    <div class="card" id="settleCurrency"></div>
+    <p class="footer-note">정산은 원화 환산액을 기준으로 계산해요.<br>각 지출을 기록할 때의 환율을 그대로 씁니다.</p>
+  </section>
+
+  <!-- ============ 요약 ============ -->
+  <section id="tab-summary" class="tab-panel" role="tabpanel" hidden>
+    <div class="stat-grid" id="summaryTop"></div>
+    <div class="card" id="summaryCategory"></div>
+    <div class="card" id="summaryDate"></div>
+    <p class="footer-note">막대 길이는 해당 항목이 전체에서 차지하는 비율이에요.</p>
+  </section>
+
+  <!-- ============ 설정·공유 ============ -->
+  <section id="tab-settings" class="tab-panel" role="tabpanel" hidden>
+
+    <div class="card">
+      <h2 class="card-title">여행 정보</h2>
+      <label class="field">
+        <span>여행 제목</span>
+        <input id="sTripTitle" type="text" maxlength="40" placeholder="예: 오사카 3박 4일">
+      </label>
+      <label class="field">
+        <span>기본 통화</span>
+        <select id="sDefaultCurrency"></select>
+      </label>
+      <p class="hint">새 지출을 기록할 때 기본으로 선택되는 통화예요.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">환율</h2>
+        <button type="button" class="btn small" id="fetchRatesBtn">최신 환율 불러오기</button>
+      </div>
+      <div id="rateList" class="rate-list"></div>
+      <label class="check" style="margin-top:12px">
+        <input type="checkbox" id="applyToExisting">
+        <span>기존 지출에도 이 환율 적용</span>
+      </label>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="saveRatesBtn">환율 저장</button>
+      </div>
+      <p class="hint" id="rateUpdatedAt"></p>
+      <p class="hint">환율은 1단위당 원화예요. 예: 1 USD = 1,328.02원.<br>
+        환율 데이터: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a></p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">동행자</h2>
+        <span class="hint" id="travelerCount"></span>
+      </div>
+      <div id="travelerList"></div>
+      <div class="copy-row">
+        <input id="travelerInput" type="text" maxlength="20" placeholder="동행자 이름" autocomplete="off">
+        <button type="button" class="btn" id="addTravelerBtn">추가</button>
+      </div>
+      <p class="hint">이름을 고치면 바로 저장돼요. 결제자로 기록된 동행자를 지우면 그 지출은 첫 번째 동행자에게 넘어가요.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">동행자와 공유</h2>
+      <p class="hint" id="shareHint">아래 링크를 카카오톡으로 보내면 같은 여행 방으로 들어와요.</p>
+      <div class="copy-row">
+        <input id="shareLink" type="text" readonly aria-label="공유 링크">
+        <button type="button" class="btn" id="copyLinkBtn">복사</button>
+      </div>
+      <p class="hint">여행 코드: <b id="tripCodeText">-</b></p>
+      <div class="copy-row">
+        <input id="joinCodeInput" type="text" placeholder="여행 코드로 이동" autocomplete="off">
+        <button type="button" class="btn" id="joinBtn">이동</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">실시간 동기화</h2>
+        <span id="syncStateChip" class="badge badge-local">로컬 모드</span>
+      </div>
+      <p class="hint" id="syncHelp">이 기기에만 저장되고 있어요.</p>
+      <p class="hint" id="localNote">Firebase를 연결하면 동행자와 실시간으로 함께 쓸 수 있어요. README의 3단계를 따라 설정값을 아래에 붙여 넣으세요.</p>
+      <label class="field">
+        <span>Firebase 설정 (JSON 또는 databaseURL)</span>
+        <textarea id="fbConfigInput" spellcheck="false" placeholder='{
+  "apiKey": "AIza...",
+  "authDomain": "travel-xxxx.firebaseapp.com",
+  "databaseURL": "https://travel-xxxx-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "projectId": "travel-xxxx",
+  "appId": "1:1234:web:abcd"
+}'></textarea>
+      </label>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="fbConnectBtn">연결하기</button>
+        <button type="button" class="btn ghost" id="fbDisconnectBtn">연결 끄기</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="pushLocalBtn">내 기록을 서버로 올리기</button>
+        <button type="button" class="btn ghost" id="pullRemoteBtn">서버 기록 다시 불러오기</button>
+      </div>
+      <p class="hint">여행 코드를 아는 사람은 누구나 이 방의 기록을 읽고 고칠 수 있어요. 추측하기 어려운 코드를 쓰고, 여행이 끝나면 기록을 지워 주세요.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">데이터</h2>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="exportBtn">JSON으로 내보내기</button>
+        <button type="button" class="btn ghost" id="importBtn">JSON 가져오기</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <div class="divider"></div>
+      <button type="button" class="btn danger-ghost" id="clearExpensesBtn">지출 기록 모두 지우기</button>
+      <p class="hint">기록은 이 브라우저(localStorage)와, 연결했다면 여행 방에도 함께 저장돼요.</p>
+    </div>
+
+    <p class="footer-note">여행 가계부 v1.0.0 · 설치 없이 쓰는 웹앱<br>만든 기록은 이 기기와 여행 방 밖으로 나가지 않아요.</p>
+  </section>
+
+</main>
+
+<button type="button" class="fab" id="addExpenseBtn" aria-label="지출 추가">＋ 지출 추가</button>
+
+<nav class="tabbar" role="tablist" aria-label="주요 화면">
+  <button type="button" role="tab" data-tab="list" aria-controls="tab-list" aria-selected="true" class="active">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>
+    <span>지출 내역</span>
+  </button>
+  <button type="button" role="tab" data-tab="settle" aria-controls="tab-settle">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
+    <span>정산</span>
+  </button>
+  <button type="button" role="tab" data-tab="summary" aria-controls="tab-summary">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+    <span>요약</span>
+  </button>
+  <button type="button" role="tab" data-tab="settings" aria-controls="tab-settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    <span>설정·공유</span>
+  </button>
+</nav>
+
+<!-- 지출 추가/수정 -->
+<div class="modal" id="expenseModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+    <div class="modal-head">
+      <h2 id="expenseModalTitle">지출 추가</h2>
+      <button type="button" class="icon-btn" data-close-modal aria-label="닫기">✕</button>
+    </div>
+    <form id="expenseForm" novalidate>
+      <div class="field-row">
+        <label class="field"><span>날짜</span><input type="date" id="fDate" required></label>
+        <label class="field"><span>카테고리</span><select id="fCategory"></select></label>
+      </div>
+      <label class="field"><span>항목명</span>
+        <input type="text" id="fTitle" maxlength="60" placeholder="예: 스시 오마카세" autocomplete="off" required>
+      </label>
+      <div class="field-row">
+        <label class="field"><span>금액</span>
+          <input type="number" id="fAmount" inputmode="decimal" step="any" min="0" placeholder="0" required>
+        </label>
+        <label class="field"><span>통화</span><select id="fCurrency"></select></label>
+      </div>
+      <p class="hint" id="fxPreview" style="margin-top:7px">금액을 입력하면 원화 환산액이 보여요.</p>
+      <label class="field"><span>결제한 사람</span><select id="fPayer"></select></label>
+      <div class="field">
+        <div class="field-head">
+          <span>함께 쓴 사람</span>
+          <button type="button" class="link-btn" id="toggleAllSplit">전체 선택 / 해제</button>
+        </div>
+        <div class="check-grid" id="fSplit"></div>
+        <p class="hint" id="splitPreview"></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close-modal>취소</button>
+        <button type="submit" class="btn primary" id="fSubmit">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript><p style="padding:24px;text-align:center">이 앱을 쓰려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+
+<!-- Firebase Realtime Database (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============================================================
+     1. 핵심 로직 (화면과 무관한 순수 함수)
+     ============================================================ */
+  /* ===== CORE START ===== */
+  var APP_VERSION = '1.0.0';
+
+  var CURRENCIES = [
+    {code:'JPY', symbol:'¥',   name:'일본 엔',        decimals:0},
+    {code:'USD', symbol:'US$', name:'미국 달러',      decimals:2},
+    {code:'EUR', symbol:'€',   name:'유로',           decimals:2},
+    {code:'CNY', symbol:'CN¥', name:'중국 위안',      decimals:2},
+    {code:'TWD', symbol:'NT$', name:'대만 달러',      decimals:0},
+    {code:'HKD', symbol:'HK$', name:'홍콩 달러',      decimals:2},
+    {code:'THB', symbol:'฿',   name:'태국 바트',      decimals:2},
+    {code:'VND', symbol:'₫',   name:'베트남 동',      decimals:0},
+    {code:'SGD', symbol:'S$',  name:'싱가포르 달러',  decimals:2},
+    {code:'PHP', symbol:'₱',   name:'필리핀 페소',    decimals:2},
+    {code:'GBP', symbol:'£',   name:'영국 파운드',    decimals:2},
+    {code:'AUD', symbol:'A$',  name:'호주 달러',      decimals:2},
+    {code:'CAD', symbol:'C$',  name:'캐나다 달러',    decimals:2},
+    {code:'KRW', symbol:'₩',   name:'대한민국 원',    decimals:0}
+  ];
+
+  var CATEGORIES = [
+    {key:'food',      label:'식비', icon:'🍽️'},
+    {key:'transport', label:'교통', icon:'🚕'},
+    {key:'stay',      label:'숙소', icon:'🏨'},
+    {key:'shopping',  label:'쇼핑', icon:'🛍️'},
+    {key:'sight',     label:'관광', icon:'🎡'},
+    {key:'etc',       label:'기타', icon:'📌'}
+  ];
+
+  /* 2026-12-02 ExchangeRate-API 고시값을 참고한 기본값.
+     앱의 '최신 환율 불러오기' 버튼으로 언제든 갱신할 수 있어요. */
+  var DEFAULT_RATES = {
+    JPY: 8.2966, USD: 1328.02, EUR: 1445.09, CNY: 198.728,
+    TWD: 40.3437, HKD: 169.377, THB: 39.1435, VND: 0.05119,
+    SGD: 1027.75, PHP: 20.777, GBP: 1730.1, AUD: 880.282, CAD: 930.233
+  };
+
+  function currencyByCode(code){
+    for(var i=0;i<CURRENCIES.length;i++){ if(CURRENCIES[i].code === code) return CURRENCIES[i]; }
+    return null;
+  }
+  function categoryByKey(key){
+    for(var i=0;i<CATEGORIES.length;i++){ if(CATEGORIES[i].key === key) return CATEGORIES[i]; }
+    return {key:'etc', label:'기타', icon:'📌'};
+  }
+  function clampNum(v){
+    var n = Number(v);
+    return isFinite(n) ? n : 0;
+  }
+  function parseAmount(v){
+    var n = parseFloat(String(v == null ? '' : v).replace(/,/g,'').trim());
+    return isFinite(n) ? n : 0;
+  }
+  function uid(){
+    return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  }
+  function escapeHtml(text){
+    return String(text == null ? '' : text)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function formatNumber(n, decimals){
+    var d = Math.max(0, Math.min(4, decimals == null ? 0 : decimals));
+    var neg = n < 0;
+    var abs = Math.abs(clampNum(n));
+    var fixed = abs.toFixed(d);
+    if(fixed.indexOf('.') >= 0) fixed = fixed.replace(/0+$/,'').replace(/\.$/,'');
+    var parts = fixed.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + parts.join('.');
+  }
+  function formatWon(n){ return '₩' + formatNumber(Math.round(clampNum(n)), 0); }
+  function formatMoney(amount, code){
+    var c = currencyByCode(code) || {symbol:'', decimals:0};
+    return c.symbol + formatNumber(clampNum(amount), c.decimals);
+  }
+  function formatRate(rate){
+    var v = clampNum(rate);
+    if(v >= 100) return formatNumber(v, 2);
+    return formatNumber(v, 4);
+  }
+  function signedWon(n){
+    var v = Math.round(clampNum(n));
+    if(v > 0) return '+' + formatWon(v);
+    if(v < 0) return '-' + formatWon(-v);
+    return formatWon(0);
+  }
+  function smartRate(v){
+    var n = clampNum(v);
+    if(n <= 0) return 0;
+    return Number(n.toPrecision(5));
+  }
+  function todayISO(){
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+  }
+  function pad2(n){ return n < 10 ? '0' + n : String(n); }
+  function isValidISODate(value){
+    var p = String(value == null ? '' : value).split('-');
+    if(p.length !== 3) return false;
+    if(!/^\d{4}$/.test(p[0]) || !/^\d{2}$/.test(p[1]) || !/^\d{2}$/.test(p[2])) return false;
+    var y = parseInt(p[0],10), m = parseInt(p[1],10), d = parseInt(p[2],10);
+    if(m < 1 || m > 12 || d < 1 || d > 31) return false;
+    var dt = new Date(y, m-1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m-1 && dt.getDate() === d;
+  }
+  function formatDateLabel(iso){
+    var p = String(iso || '').split('-');
+    if(p.length !== 3) return String(iso || '');
+    var y = parseInt(p[0],10), m = parseInt(p[1],10), d = parseInt(p[2],10);
+    var dt = new Date(y, m-1, d);
+    var names = ['일','월','화','수','목','금','토'];
+    var label = m + '월 ' + d + '일 (' + names[dt.getDay()] + ')';
+    if(y !== new Date().getFullYear()) label = y + '년 ' + label;
+    return label;
+  }
+
+  /* 금액을 n분의 1로 나눌 때 1원 단위까지 정확히 맞추기 (나머지는 앞사람부터) */
+  function splitEvenly(total, count){
+    var t = Math.round(clampNum(total));
+    var c = Math.floor(clampNum(count));
+    if(c <= 0) return [];
+    var base = Math.floor(t / c);
+    var rest = t - base * c;
+    var out = [];
+    for(var i=0;i<c;i++) out.push(base + (i < rest ? 1 : 0));
+    return out;
+  }
+
+  function expenseKRW(exp){
+    if(!exp) return 0;
+    var code = exp.currency || 'KRW';
+    if(code === 'KRW') return Math.round(clampNum(exp.amount));
+    return Math.round(clampNum(exp.amount) * clampNum(exp.rate));
+  }
+
+  /* 최소 송금 횟수 정산 (그리디) */
+  function greedySettle(rows){
+    var debtors = [], creditors = [];
+    rows.forEach(function(r){
+      if(r.diff <= -1) debtors.push({id:r.id, name:r.name, amount:-r.diff});
+      else if(r.diff >= 1) creditors.push({id:r.id, name:r.name, amount:r.diff});
+    });
+    debtors.sort(function(a,b){ return b.amount - a.amount; });
+    creditors.sort(function(a,b){ return b.amount - a.amount; });
+    var out = [], i = 0, j = 0, guard = 0;
+    while(i < debtors.length && j < creditors.length && guard++ < 5000){
+      var amt = Math.min(debtors[i].amount, creditors[j].amount);
+      if(amt > 0){
+        out.push({
+          fromId: debtors[i].id, fromName: debtors[i].name,
+          toId: creditors[j].id, toName: creditors[j].name,
+          amount: Math.round(amt)
+        });
+      }
+      debtors[i].amount -= amt;
+      creditors[j].amount -= amt;
+      if(debtors[i].amount <= 0) i++;
+      if(creditors[j].amount <= 0) j++;
+    }
+    return out;
+  }
+
+  function expenseList(data){
+    var src = (data && data.expenses) || {};
+    return Object.keys(src).map(function(k){ return src[k]; }).filter(function(e){ return !!e; });
+  }
+
+  function computeSettlement(data){
+    data = data || {};
+    var trip = data.trip || {};
+    var travelers = (trip.travelers || []).slice();
+    var expenses = expenseList(data);
+    var paid = {}, share = {}, totals = {};
+    travelers.forEach(function(t){ paid[t.id] = 0; share[t.id] = 0; });
+    var totalKRW = 0;
+
+    expenses.forEach(function(e){
+      var krw = expenseKRW(e);
+      totalKRW += krw;
+      var code = e.currency || 'KRW';
+      totals[code] = (totals[code] || 0) + clampNum(e.amount);
+      if(paid[e.payerId] !== undefined) paid[e.payerId] += krw;
+      var ids = (e.splitIds && e.splitIds.length ? e.splitIds : travelers.map(function(t){ return t.id; }))
+        .filter(function(id){ return share[id] !== undefined; });
+      var uniq = [];
+      ids.forEach(function(id){ if(uniq.indexOf(id) < 0) uniq.push(id); });
+      var parts = splitEvenly(krw, uniq.length);
+      uniq.forEach(function(id, idx){ share[id] += parts[idx]; });
+    });
+
+    var rows = travelers.map(function(t){
+      return {
+        id: t.id, name: t.name,
+        paid: paid[t.id], share: share[t.id],
+        diff: paid[t.id] - share[t.id]
+      };
+    });
+
+    return {
+      rows: rows,
+      totalKRW: totalKRW,
+      perPerson: travelers.length ? Math.round(totalKRW / travelers.length) : 0,
+      travelerCount: travelers.length,
+      count: expenses.length,
+      transfers: greedySettle(rows),
+      totalsByCurrency: totals,
+      expenses: expenses
+    };
+  }
+
+  function totalsLine(totals){
+    var parts = [];
+    Object.keys(totals || {}).forEach(function(code){
+      if(code === 'KRW') return;
+      if(Math.abs(totals[code]) < 0.005) return;
+      parts.push(formatMoney(totals[code], code));
+    });
+    return parts.join(' · ');
+  }
+
+  function buildShareText(res, trip){
+    trip = trip || {};
+    var lines = [];
+    lines.push('🧳 ' + (trip.title || '여행') + ' 정산');
+    lines.push('');
+    lines.push('총 지출 ' + formatWon(res.totalKRW));
+    var fx = totalsLine(res.totalsByCurrency);
+    if(fx) lines.push('(' + fx + ')');
+    lines.push(res.travelerCount + '명 · 1인당 평균 ' + formatWon(res.perPerson));
+    lines.push('');
+    if(res.transfers.length){
+      lines.push('[보낼 돈]');
+      res.transfers.forEach(function(t, i){
+        lines.push((i+1) + '. ' + t.fromName + ' → ' + t.toName + ' ' + formatWon(t.amount));
+      });
+    } else {
+      lines.push('정산할 금액이 없어요. 🎉');
+    }
+    lines.push('');
+    lines.push('[개인별]');
+    res.rows.forEach(function(r){
+      lines.push('· ' + r.name + ': ' + signedWon(r.diff) +
+        ' (결제 ' + formatWon(r.paid) + ' / 부담 ' + formatWon(r.share) + ')');
+    });
+    lines.push('');
+    lines.push('— 여행 가계부');
+    return lines.join('\n');
+  }
+
+  function sanitizeTripCode(value){
+    return String(value == null ? '' : value)
+      .trim().toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '')
+      .slice(0, 32);
+  }
+
+  var CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
+  function makeTripCode(){
+    var out = '';
+    var buf = null;
+    try{
+      if(typeof crypto !== 'undefined' && crypto.getRandomValues){
+        buf = new Uint32Array(8);
+        crypto.getRandomValues(buf);
+      }
+    }catch(e){ buf = null; }
+    for(var i=0;i<8;i++){
+      var n = buf ? buf[i] : Math.floor(Math.random() * 4294967296);
+      out += CODE_CHARS.charAt(n % CODE_CHARS.length);
+    }
+    return out;
+  }
+
+  /* 저장·동기화된 데이터를 믿을 수 있는 모양으로 정리 */
+  function normalizeState(raw){
+    raw = (raw && typeof raw === 'object') ? raw : {};
+    var tripRaw = (raw.trip && typeof raw.trip === 'object') ? raw.trip : {};
+
+    var travelers = [];
+    var usedIds = {};
+    var rawTravelers = Array.isArray(tripRaw.travelers) ? tripRaw.travelers : [];
+    rawTravelers.forEach(function(t, i){
+      var id, name;
+      if(typeof t === 'string'){ id = 'p' + (i+1); name = t; }
+      else if(t && typeof t === 'object'){ id = String(t.id || ('p' + (i+1))); name = String(t.name || ''); }
+      else { return; }
+      name = name.trim().slice(0, 20);
+      if(!name) return;
+      if(usedIds[id]) id = id + '-' + (i+1);
+      usedIds[id] = true;
+      travelers.push({id:id, name:name});
+    });
+    if(!travelers.length) travelers = [{id: uid(), name: '나'}];
+
+    var rates = {};
+    var rawRates = (tripRaw.rates && typeof tripRaw.rates === 'object') ? tripRaw.rates : {};
+    CURRENCIES.forEach(function(c){
+      if(c.code === 'KRW'){ rates.KRW = 1; return; }
+      var v = clampNum(rawRates[c.code]);
+      if(v <= 0) v = DEFAULT_RATES[c.code];
+      rates[c.code] = v;
+    });
+
+    var defaultCurrency = String(tripRaw.currency || 'JPY').toUpperCase();
+    if(!rates[defaultCurrency]) defaultCurrency = 'JPY';
+
+    var expenses = {};
+    var rawExpenses = [];
+    if(Array.isArray(raw.expenses)) rawExpenses = raw.expenses;
+    else if(raw.expenses && typeof raw.expenses === 'object'){
+      Object.keys(raw.expenses).forEach(function(k){
+        var v = raw.expenses[k];
+        if(v && typeof v === 'object'){
+          rawExpenses.push(Object.assign({}, v, {id: v.id || k}));
+        }
+      });
+    }
+
+    var seen = {};
+    rawExpenses.forEach(function(e, i){
+      if(!e || typeof e !== 'object') return;
+      var id = String(e.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      if(!id) id = uid();
+      if(seen[id]) id = id + '-' + (i+1);
+      seen[id] = true;
+
+      var code = String(e.currency || 'KRW').toUpperCase();
+      if(!rates[code]) code = 'KRW';
+
+      var amount = clampNum(e.amount);
+      if(amount < 0) amount = 0;
+
+      var rate = code === 'KRW' ? 1 : clampNum(e.rate);
+      if(code !== 'KRW' && rate <= 0) rate = rates[code];
+
+      var date = String(e.date || '');
+      if(!isValidISODate(date)) date = todayISO();
+
+      var payerId = String(e.payerId || '');
+      var payerOk = travelers.some(function(t){ return t.id === payerId; });
+      if(!payerOk) payerId = travelers[0].id;
+
+      var splitIds = [];
+      if(Array.isArray(e.splitIds)){
+        e.splitIds.forEach(function(x){
+          var sid = String(x);
+          if(splitIds.indexOf(sid) < 0 && travelers.some(function(t){ return t.id === sid; })) splitIds.push(sid);
+        });
+      }
+      if(!splitIds.length) splitIds = travelers.map(function(t){ return t.id; });
+
+      expenses[id] = {
+        id: id,
+        date: date,
+        title: String(e.title || '').slice(0, 80),
+        category: categoryByKey(String(e.category || '')).key,
+        amount: Math.round(amount * 100) / 100,
+        currency: code,
+        rate: rate,
+        payerId: payerId,
+        splitIds: splitIds,
+        createdAt: clampNum(e.createdAt) || Date.now(),
+        updatedAt: clampNum(e.updatedAt) || clampNum(e.createdAt) || Date.now()
+      };
+    });
+
+    return {
+      version: 1,
+      trip: {
+        title: String(tripRaw.title || '').slice(0, 40),
+        currency: defaultCurrency,
+        rates: rates,
+        ratesUpdatedAt: String(tripRaw.ratesUpdatedAt || ''),
+        travelers: travelers
+      },
+      expenses: expenses,
+      updatedAt: clampNum(raw.updatedAt) || Date.now()
+    };
+  }
+  /* ===== CORE END ===== */
+
+  /* ============================================================
+     2. 앱 상태 · 저장소
+     ============================================================ */
+  var LS = {
+    state: 'tl_state_',
+    cfg: 'tl_fb_config',
+    trip: 'tl_last_trip'
+  };
+
+  var state = null;
+  var tripCode = '';
+  var view = {tab:'list', search:'', category:'all', payer:'all'};
+  var editingId = null;
+  var pushTimer = null;
+  var toastTimer = null;
+  var lastSyncErrorAt = 0;
+
+  var fbState = {
+    app: null, ref: null, connRef: null, connected: false,
+    status: 'local', badge: '로컬 체험 모드',
+    help: '이 기기에만 저장되고 있어요. 설정에서 Firebase를 연결하면 동행자와 함께 쓸 수 있어요.'
+  };
+  var lastCfgText = '';
+  var lastSynced = null;
+  var fbReady = false;
+  var syncToken = 0;
+  var pushPending = false;
+  var pushSeq = 0;
+
+  function el(id){ return document.getElementById(id); }
+
+  function toast(message){
+    var node = el('toast');
+    if(!node) return;
+    node.textContent = message;
+    node.hidden = false;
+    requestAnimationFrame(function(){ node.classList.add('show'); });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      node.classList.remove('show');
+      setTimeout(function(){ node.hidden = true; }, 220);
+    }, 2400);
+  }
+
+  function copyText(text){
+    if(navigator.clipboard && window.isSecureContext){
+      return navigator.clipboard.writeText(text).then(function(){ return true; })
+        .catch(function(){ return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly','');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copyAndToast(text){
+    copyText(text).then(function(ok){
+      toast(ok ? '복사했어요. 붙여넣기만 하면 돼요.' : '복사하지 못했어요. 길게 눌러 직접 복사해 주세요.');
+    });
+  }
+
+  function persistLocal(){
+    try{
+      localStorage.setItem(LS.state + tripCode, JSON.stringify(state));
+      localStorage.setItem(LS.trip, tripCode);
+    }catch(e){
+      toast('이 브라우저에 저장하지 못했어요. 저장 공간을 확인해 주세요.');
+    }
+  }
+  function loadLocal(code){
+    try{
+      var raw = localStorage.getItem(LS.state + code);
+      if(raw) return normalizeState(JSON.parse(raw));
+    }catch(e){}
+    return null;
+  }
+
+  function createDefaultState(){
+    return normalizeState({
+      trip: {
+        title: '새 여행',
+        currency: 'JPY',
+        rates: Object.assign({}, DEFAULT_RATES),
+        travelers: [{id: uid(), name: '나'}, {id: uid(), name: '동행자'}]
+      },
+      expenses: {},
+      updatedAt: Date.now()
+    });
+  }
+
+  function mutate(fn){
+    fn();
+    state.updatedAt = Date.now();
+    persistLocal();
+    render();
+    schedulePush();
+  }
+
+  function findTraveler(id){
+    for(var i=0;i<state.trip.travelers.length;i++){
+      if(state.trip.travelers[i].id === id) return state.trip.travelers[i];
+    }
+    return null;
+  }
+  function travelerName(id){
+    var t = findTraveler(id);
+    return t ? t.name : '알 수 없음';
+  }
+
+  /* ============================================================
+     3. Firebase 실시간 동기화
+     ============================================================ */
+  function savedConfig(){
+    try{
+      var raw = localStorage.getItem(LS.cfg);
+      if(raw){
+        var parsed = JSON.parse(raw);
+        if(parsed && parsed.databaseURL) return parsed;
+      }
+    }catch(e){}
+    var def = window.DEFAULT_FIREBASE_CONFIG;
+    if(def && typeof def === 'object' && def.databaseURL) return def;
+    return null;
+  }
+
+  function setSyncState(kind, badge, help){
+    fbState.status = kind;
+    fbState.badge = badge;
+    fbState.help = help;
+    renderSyncStatus();
+  }
+
+  function renderSyncStatus(){
+    var badge = el('modeBadge');
+    if(badge){
+      badge.className = 'badge badge-' + (fbState.status === 'local' ? 'local' : fbState.status) + '';
+      badge.textContent = fbState.badge;
+    }
+    var chip = el('syncStateChip');
+    if(chip){
+      var labels = {local:'로컬 모드', connecting:'연결 중', live:'동기화 중', error:'오류'};
+      chip.className = 'badge badge-' + fbState.status;
+      chip.textContent = labels[fbState.status] || '로컬 모드';
+    }
+    var help = el('syncHelp');
+    if(help) help.textContent = fbState.help;
+    var note = el('localNote');
+    if(note) note.hidden = !!fbState.ref;
+    var shareHint = el('shareHint');
+    if(shareHint){
+      shareHint.textContent = fbState.connected
+        ? '아래 링크를 카카오톡으로 보내면 같은 여행 방으로 들어와 실시간으로 함께 써요.'
+        : '지금은 로컬 모드예요. 링크를 열면 각자 기기에 따로 저장돼요. Firebase를 연결하면 같은 방에서 실시간으로 함께 쓸 수 있어요.';
+    }
+  }
+
+  function schedulePush(){
+    if(!fbState.ref) return;
+    pushPending = true;
+    var seq = ++pushSeq;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function(){ pushToFirebase(seq, 0); }, 300);
+  }
+
+  function finishPush(seq){
+    if(seq === pushSeq) pushPending = false;
+  }
+
+  function snapshotOf(s){
+    return JSON.parse(JSON.stringify({trip: s.trip, expenses: s.expenses, updatedAt: s.updatedAt}));
+  }
+
+  function handleSyncError(err){
+    var now = Date.now();
+    var msg = (err && err.code === 'PERMISSION_DENIED')
+      ? 'Firebase 권한이 거부됐어요. 보안 규칙을 확인해 주세요.'
+      : '서버에 저장하지 못했어요. 이 기기에는 저장돼 있어요.';
+    setSyncState('error', '동기화 오류', msg);
+    if(now - lastSyncErrorAt > 10000){ lastSyncErrorAt = now; toast(msg); }
+  }
+
+  /*
+    바뀐 부분만 골라 쓰기 때문에, 동행자가 같은 순간에 다른 지출을
+    저장해도 서로 덮어쓰지 않아요. (지출은 항목별 경로, 여행 설정은 trip)
+  */
+  function pushToFirebase(seq, attempt){
+    if(!fbState.ref) return;
+    if(!fbReady){
+      /* 첫 스냅샷 전에 덮어쓰면 동행자 기록을 잃을 수 있어 잠시 기다려요 */
+      if((attempt || 0) < 8) setTimeout(function(){ pushToFirebase(seq, (attempt || 0) + 1); }, 400);
+      else finishPush(seq);
+      return;
+    }
+
+    var ref = fbState.ref;
+    var payload;
+    try{ payload = snapshotOf(state); }
+    catch(e){ return; }
+
+    if(!lastSynced){
+      var setToken = ++syncToken;
+      ref.set(payload).then(function(){
+        if(setToken === syncToken) lastSynced = payload;
+        finishPush(seq);
+      }).catch(function(err){ handleSyncError(err); finishPush(seq); });
+      return;
+    }
+
+    var updates = {};
+    var changed = false;
+    var prevExpenses = lastSynced.expenses || {};
+
+    if(JSON.stringify(payload.trip) !== JSON.stringify(lastSynced.trip)){
+      updates.trip = payload.trip;
+      changed = true;
+    }
+    Object.keys(payload.expenses).forEach(function(id){
+      if(JSON.stringify(payload.expenses[id]) !== JSON.stringify(prevExpenses[id])){
+        updates['expenses/' + id] = payload.expenses[id];
+        changed = true;
+      }
+    });
+
+    var removals = Object.keys(prevExpenses).filter(function(id){ return !payload.expenses[id]; });
+    if(!changed && !removals.length){ finishPush(seq); return; }
+
+    updates.updatedAt = payload.updatedAt;
+    var token = ++syncToken;
+    var chain = Promise.resolve();
+    removals.forEach(function(id){
+      chain = chain.then(function(){ return ref.child('expenses/' + id).remove(); });
+    });
+    chain = chain.then(function(){ return ref.update(updates); });
+    chain.then(function(){
+      if(token === syncToken) lastSynced = payload;
+      finishPush(seq);
+    }).catch(function(err){ handleSyncError(err); finishPush(seq); });
+  }
+
+  function forcePushAll(){
+    if(!fbState.ref) return;
+    var payload = snapshotOf(state);
+    var token = ++syncToken;
+    pushPending = false;
+    fbState.ref.set(payload).then(function(){
+      if(token === syncToken) lastSynced = payload;
+    }).catch(handleSyncError);
+  }
+
+  function applyRemoteState(remote){
+    state = remote;
+    syncToken++;
+    lastSynced = snapshotOf(remote);
+    persistLocal();
+    render();
+  }
+
+  /*
+    내 저장이 아직 서버에 닿기 전(디바운스 300ms)에 동행자 변경이 도착하면,
+    아직 못 올린 내 지출·삭제를 덮어쓰지 않고 합칩니다.
+  */
+  function mergePendingLocal(remote, baseline){
+    var merged = normalizeState(remote);
+    if(!baseline) return merged;
+    var prev = baseline.expenses || {};
+
+    Object.keys(state.expenses).forEach(function(id){
+      var local = state.expenses[id];
+      if(!prev[id] || JSON.stringify(prev[id]) !== JSON.stringify(local)){
+        merged.expenses[id] = local;
+      }
+    });
+    Object.keys(prev).forEach(function(id){
+      if(!state.expenses[id]) delete merged.expenses[id];
+    });
+    if(JSON.stringify(state.trip) !== JSON.stringify(baseline.trip)){
+      merged.trip = state.trip;
+    }
+    merged.updatedAt = Math.max(clampNum(merged.updatedAt), clampNum(state.updatedAt));
+    return merged;
+  }
+
+  function onRemoteValue(snap){
+    var val = snap.val();
+    if(!val || !val.trip){
+      /* 빈 여행 방이면 이 기기의 기록으로 방을 열어요 (처음 한 번만) */
+      if(!fbReady){
+        fbReady = true;
+        lastSynced = null;
+        if(fbState.ref){
+          var seed = snapshotOf(state);
+          var seedToken = ++syncToken;
+          fbState.ref.set(seed).then(function(){
+            if(seedToken === syncToken) lastSynced = seed;
+          }).catch(handleSyncError);
+        }
+      }
+      if(fbState.status !== 'live') setSyncState('live', '실시간 동기화 중', '같은 여행 코드로 들어온 동행자와 자동으로 맞춰져요.');
+      return;
+    }
+    fbReady = true;
+    var baseline = lastSynced;
+    var remote = normalizeState(val);
+    syncToken++;
+    lastSynced = snapshotOf(remote);
+
+    var next = pushPending ? mergePendingLocal(remote, baseline) : remote;
+    if(JSON.stringify(snapshotOf(next)) === JSON.stringify(snapshotOf(state))){
+      if(fbState.status !== 'live') setSyncState('live', '실시간 동기화 중', '같은 여행 코드로 들어온 동행자와 자동으로 맞춰져요.');
+      return;
+    }
+    state = next;
+    persistLocal();
+    render();
+    if(fbState.status !== 'live'){
+      setSyncState('live', '실시간 동기화 중', '같은 여행 코드로 들어온 동행자와 자동으로 맞춰져요.');
+    }
+  }
+
+  function connectFirebase(cfg){
+    disconnectFirebase(true);
+    cfg = cfg || savedConfig();
+    if(!cfg || !cfg.databaseURL){
+      setSyncState('local', '로컬 체험 모드', '설정에서 Firebase를 연결하면 동행자와 실시간으로 함께 쓸 수 있어요. 지금은 이 기기에만 저장돼요.');
+      return;
+    }
+    if(typeof window.firebase === 'undefined' || !window.firebase.initializeApp){
+      setSyncState('error', '연결 실패', 'Firebase 스크립트를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 로컬 모드로는 계속 쓸 수 있어요.');
+      return;
+    }
+    setSyncState('connecting', '연결 중…', '여행 방에 연결하고 있어요.');
+
+    try{
+      var appName = 'tl-' + tripCode + '-' + Date.now().toString(36);
+      var app = firebase.initializeApp(cfg, appName);
+      var db = app.database();
+      var ref = db.ref('trips/' + tripCode);
+      var connRef = db.ref('.info/connected');
+
+      fbState.app = app;
+      fbState.ref = ref;
+      fbState.connRef = connRef;
+
+      ref.on('value', onRemoteValue, function(err){
+        var msg = (err && err.code === 'PERMISSION_DENIED')
+          ? 'Firebase 권한이 거부됐어요. Realtime Database 보안 규칙을 확인해 주세요.'
+          : '실시간 연결에 문제가 생겼어요. 이 기기에는 계속 저장되고 있어요.';
+        setSyncState('error', '동기화 오류', msg);
+      });
+
+      connRef.on('value', function(snap){
+        var online = snap.val() === true;
+        fbState.connected = online;
+        if(online){
+          if(fbState.status !== 'error'){
+            setSyncState('live', '실시간 동기화 중', '같은 여행 코드로 들어온 동행자와 자동으로 맞춰져요.');
+          }
+        }else if(fbState.status !== 'error'){
+          setSyncState('connecting', '연결 대기 중', '연결이 잠시 끊겼어요. 이 기기에는 계속 저장되고 있어요.');
+        }
+      });
+    }catch(e){
+      setSyncState('error', '연결 실패', 'Firebase 설정을 확인해 주세요: ' + (e && e.message ? e.message : '알 수 없는 오류'));
+      fbState.ref = null;
+    }
+  }
+
+  function disconnectFirebase(quiet){
+    if(fbState.ref){ try{ fbState.ref.off(); }catch(e){} }
+    if(fbState.connRef){ try{ fbState.connRef.off(); }catch(e){} }
+    if(fbState.app){
+      try{
+        var p = fbState.app.delete();
+        if(p && p.catch) p.catch(function(){});
+      }catch(e){}
+    }
+    fbState = {
+      app: null, ref: null, connRef: null, connected: false,
+      status: 'local', badge: '로컬 체험 모드',
+      help: '이 기기에만 저장되고 있어요.'
+    };
+    lastSynced = null;
+    fbReady = false;
+    syncToken++;
+    pushPending = false;
+    if(!quiet){
+      setSyncState('local', '로컬 체험 모드', '실시간 연결을 끊었어요. 지금부터는 이 기기에만 저장돼요.');
+    }else{
+      renderSyncStatus();
+    }
+  }
+
+  /* ============================================================
+     4. 화면 그리기
+     ============================================================ */
+  function statCard(label, value, sub){
+    return '<div class="stat"><span class="stat-label">' + escapeHtml(label) + '</span>' +
+      '<strong class="stat-value">' + escapeHtml(value) + '</strong>' +
+      (sub ? '<span class="stat-sub">' + escapeHtml(sub) + '</span>' : '') + '</div>';
+  }
+
+  function renderHeader(){
+    var title = state.trip.title || '여행 가계부';
+    el('tripTitle').textContent = title;
+    document.title = title + ' · 여행 가계부';
+    var count = Object.keys(state.expenses).length;
+    var sub = state.trip.travelers.length + '명 · 지출 ' + count + '건';
+    if(state.trip.currency && state.trip.currency !== 'KRW') sub += ' · ' + state.trip.currency + ' 기준';
+    el('tripSubtitle').textContent = sub;
+  }
+
+  function renderCategoryChips(){
+    var host = el('categoryChips');
+    var html = '<button type="button" class="chip' + (view.category === 'all' ? ' active' : '') + '" data-cat="all">전체</button>';
+    CATEGORIES.forEach(function(c){
+      html += '<button type="button" class="chip' + (view.category === c.key ? ' active' : '') +
+        '" data-cat="' + c.key + '">' + c.icon + ' ' + c.label + '</button>';
+    });
+    host.innerHTML = html;
+  }
+
+  var lastPayerSig = '';
+  function renderPayerFilter(){
+    var sig = state.trip.travelers.map(function(t){ return t.id + ':' + t.name; }).join('|') + '|' + view.payer;
+    if(sig === lastPayerSig) return;
+    lastPayerSig = sig;
+    var sel = el('payerFilter');
+    var html = '<option value="all">결제자 전체</option>';
+    state.trip.travelers.forEach(function(t){
+      html += '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(t.name) + '</option>';
+    });
+    sel.innerHTML = html;
+    var exists = view.payer === 'all' || state.trip.travelers.some(function(t){ return t.id === view.payer; });
+    if(!exists) view.payer = 'all';
+    sel.value = view.payer;
+  }
+
+  function filteredExpenses(){
+    var q = (view.search || '').trim().toLowerCase();
+    return expenseList(state).filter(function(e){
+      if(view.category !== 'all' && e.category !== view.category) return false;
+      if(view.payer !== 'all' && e.payerId !== view.payer) return false;
+      if(q && String(e.title || '').toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function(a, b){
+      if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+  }
+
+  function emptyHtml(title, desc, actionLabel){
+    return '<div class="empty">' +
+      '<div class="empty-emoji">🧾</div>' +
+      '<p class="empty-title">' + escapeHtml(title) + '</p>' +
+      '<p class="empty-desc">' + desc + '</p>' +
+      (actionLabel ? '<button type="button" class="btn primary" data-add="1">' + escapeHtml(actionLabel) + '</button>' : '') +
+      '</div>';
+  }
+
+  function expenseItemHtml(e){
+    var cat = categoryByKey(e.category);
+    var meta = [];
+    if(e.currency !== 'KRW') meta.push(formatWon(expenseKRW(e)));
+    meta.push('결제 ' + travelerName(e.payerId));
+    var n = e.splitIds.length;
+    if(n >= state.trip.travelers.length) meta.push('전원 ' + n + '분의 1');
+    else if(n === 1) meta.push('혼자 부담');
+    else meta.push(n + '명이 나눔');
+
+    return '<div class="expense">' +
+      '<div class="exp-icon" aria-hidden="true">' + cat.icon + '</div>' +
+      '<div class="exp-main">' +
+        '<div class="exp-top">' +
+          '<span class="exp-title">' + escapeHtml(e.title || '이름 없는 지출') + '</span>' +
+          '<span class="exp-amount">' + formatMoney(e.amount, e.currency) + '</span>' +
+        '</div>' +
+        '<div class="exp-meta">' + escapeHtml(meta.join(' · ')) + '</div>' +
+      '</div>' +
+      '<div class="exp-actions">' +
+        '<button type="button" class="icon-btn" data-edit="' + escapeHtml(e.id) + '" aria-label="수정">✎</button>' +
+        '<button type="button" class="icon-btn danger" data-del="' + escapeHtml(e.id) + '" aria-label="삭제">🗑</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderList(){
+    var res = computeSettlement(state);
+    el('listStats').innerHTML =
+      statCard('총 지출', formatWon(res.totalKRW), totalsLine(res.totalsByCurrency) || '원화 환산 합계') +
+      statCard('1인당 평균', formatWon(res.perPerson), res.travelerCount + '명 기준') +
+      statCard('기록', res.count + '건', '이 여행의 지출');
+
+    renderCategoryChips();
+    renderPayerFilter();
+
+    var host = el('expenseList');
+    var all = expenseList(state);
+    if(!all.length){
+      host.innerHTML = emptyHtml('아직 기록한 지출이 없어요',
+        '여행에서 쓴 돈을 한 건씩 적으면<br>환율 계산과 정산은 자동으로 해요.', '첫 지출 기록하기');
+      return;
+    }
+    var list = filteredExpenses();
+    if(!list.length){
+      host.innerHTML = emptyHtml('조건에 맞는 지출이 없어요', '검색어나 필터를 바꿔 보세요.', '');
+      return;
+    }
+
+    var groups = {};
+    list.forEach(function(e){ (groups[e.date] = groups[e.date] || []).push(e); });
+    var dates = Object.keys(groups).sort().reverse();
+    var html = '';
+    dates.forEach(function(date){
+      var items = groups[date];
+      var sum = items.reduce(function(acc, e){ return acc + expenseKRW(e); }, 0);
+      html += '<div class="day-head"><span>' + escapeHtml(formatDateLabel(date)) + '</span><span>' + formatWon(sum) + '</span></div>';
+      items.forEach(function(e){ html += expenseItemHtml(e); });
+    });
+    host.innerHTML = html;
+  }
+
+  function renderSettlement(){
+    var res = computeSettlement(state);
+    el('settleTop').innerHTML =
+      statCard('총 지출', formatWon(res.totalKRW), totalsLine(res.totalsByCurrency) || '원화 환산 합계') +
+      statCard('1인당 평균', formatWon(res.perPerson), res.travelerCount + '명 기준') +
+      statCard('보낼 돈', res.transfers.length ? res.transfers.length + '건' : '없음',
+        res.transfers.length ? '가장 적은 횟수로 계산' : '이미 맞아떨어져요');
+
+    var rowsHtml = res.rows.map(function(r){
+      var cls = r.diff > 0 ? 'diff-pos' : (r.diff < 0 ? 'diff-neg' : 'diff-zero');
+      return '<tr><td class="name-cell">' + escapeHtml(r.name) + '</td>' +
+        '<td>' + formatWon(r.paid) + '</td>' +
+        '<td>' + formatWon(r.share) + '</td>' +
+        '<td class="' + cls + '">' + signedWon(r.diff) + '</td></tr>';
+    }).join('');
+
+    el('settlePeople').innerHTML =
+      '<div class="card-head"><h2 class="card-title">누가 얼마 냈고, 얼마 부담인가요</h2></div>' +
+      '<div class="table-wrap"><table class="table">' +
+      '<thead><tr><th>동행자</th><th>결제</th><th>부담</th><th>차액</th></tr></thead>' +
+      '<tbody>' + rowsHtml + '</tbody></table></div>' +
+      '<p class="hint" style="margin-top:8px">차액이 +면 받을 돈, -면 보낼 돈이에요. 부담액은 각 지출의 나눔 대상으로 계산했어요.</p>';
+
+    var trHtml = res.transfers.length
+      ? res.transfers.map(function(t, i){
+          return '<div class="transfer">' +
+            '<span class="transfer-no">' + (i+1) + '</span>' +
+            '<span class="transfer-route">' + escapeHtml(t.fromName) + ' <span class="arrow">→</span> ' + escapeHtml(t.toName) + '</span>' +
+            '<span class="transfer-amount">' + formatWon(t.amount) + '</span>' +
+            '</div>';
+        }).join('')
+      : '<div class="empty small"><div class="empty-emoji">🎉</div>' +
+        '<p class="empty-title">보낼 돈이 없어요</p>' +
+        '<p class="empty-desc" style="margin-bottom:0">이미 정확히 맞아떨어졌어요.</p></div>';
+
+    el('settleTransfers').innerHTML =
+      '<div class="card-head"><h2 class="card-title">이렇게 보내면 끝나요</h2>' +
+      '<button type="button" class="btn small" id="copySettleBtn">정산 결과 복사</button></div>' + trHtml;
+
+    var copyBtn = el('copySettleBtn');
+    if(copyBtn){
+      copyBtn.addEventListener('click', function(){
+        copyAndToast(buildShareText(res, state.trip));
+      });
+    }
+
+    var ccyHtml = '';
+    Object.keys(res.totalsByCurrency).forEach(function(code){
+      var v = res.totalsByCurrency[code];
+      if(!v) return;
+      var info = currencyByCode(code) || {name:''};
+      ccyHtml += '<div class="ccy-row"><span>' + escapeHtml(code + ' · ' + info.name) + '</span><b>' +
+        formatMoney(v, code) + '</b></div>';
+    });
+
+    el('settleCurrency').innerHTML =
+      '<h2 class="card-title">통화별 합계</h2>' +
+      (ccyHtml || '<p class="hint" style="margin-top:8px">기록이 없어요.</p>') +
+      '<p class="hint" style="margin-top:8px">원화 환산은 각 지출을 기록할 때의 환율로 계산했어요.</p>';
+  }
+
+  function renderSummary(){
+    var res = computeSettlement(state);
+    var total = res.totalKRW;
+
+    var catTotals = {};
+    CATEGORIES.forEach(function(c){ catTotals[c.key] = 0; });
+    res.expenses.forEach(function(e){
+      catTotals[e.category] = (catTotals[e.category] || 0) + expenseKRW(e);
+    });
+
+    var byDate = {};
+    res.expenses.forEach(function(e){ byDate[e.date] = (byDate[e.date] || 0) + expenseKRW(e); });
+    var dates = Object.keys(byDate).sort().reverse();
+    var dayCount = dates.length;
+
+    el('summaryTop').innerHTML =
+      statCard('총 지출', formatWon(total), totalsLine(res.totalsByCurrency) || '원화 환산 합계') +
+      statCard('기록한 날', dayCount + '일', dayCount ? '하루 평균 ' + formatWon(Math.round(total / dayCount)) : '아직 기록 없음') +
+      statCard('지출 건수', res.count + '건', '카테고리 ' + CATEGORIES.length + '가지');
+
+    var catHtml = '';
+    if(total > 0){
+      CATEGORIES.slice()
+        .sort(function(a, b){ return (catTotals[b.key] || 0) - (catTotals[a.key] || 0); })
+        .forEach(function(c){
+          var v = catTotals[c.key] || 0;
+          if(!v) return;
+          var pct = Math.round(v / total * 1000) / 10;
+          catHtml += '<div class="cat-row">' +
+            '<div class="cat-head"><span class="cat-name">' + c.icon + ' ' + c.label + '</span>' +
+            '<span class="cat-amount">' + formatWon(v) + '<em>' + pct + '%</em></span></div>' +
+            '<div class="bar"><i style="width:' + Math.max(pct, 2) + '%"></i></div>' +
+            '</div>';
+        });
+    }
+    el('summaryCategory').innerHTML = '<h2 class="card-title">카테고리별 지출</h2>' +
+      (catHtml || '<p class="hint" style="margin-top:8px">아직 기록이 없어요.</p>');
+
+    var maxDay = dates.reduce(function(m, d){ return Math.max(m, byDate[d]); }, 0);
+    var dateHtml = dates.map(function(d){
+      var v = byDate[d];
+      var width = maxDay ? Math.max(2, Math.round(v / maxDay * 100)) : 0;
+      return '<div class="cat-row">' +
+        '<div class="cat-head"><span class="cat-name">' + escapeHtml(formatDateLabel(d)) + '</span>' +
+        '<span class="cat-amount">' + formatWon(v) + '</span></div>' +
+        '<div class="bar"><i style="width:' + width + '%"></i></div>' +
+        '</div>';
+    }).join('');
+    el('summaryDate').innerHTML = '<h2 class="card-title">날짜별 지출</h2>' +
+      (dateHtml || '<p class="hint" style="margin-top:8px">아직 기록이 없어요.</p>');
+  }
+
+  function isEditingWithin(selector){
+    var ae = document.activeElement;
+    if(!ae || !ae.closest) return false;
+    return !!ae.closest(selector);
+  }
+
+  function renderRates(){
+    var host = el('rateList');
+    if(!host) return;
+    var html = '';
+    CURRENCIES.forEach(function(c){
+      if(c.code === 'KRW') return;
+      var v = state.trip.rates[c.code];
+      html += '<label class="rate-row">' +
+        '<span class="rate-ccy"><b>' + c.code + '</b>' + escapeHtml(c.name) + '</span>' +
+        '<span class="rate-input"><input type="number" inputmode="decimal" step="any" min="0" ' +
+        'data-rate="' + c.code + '" value="' + escapeHtml(String(v)) + '" aria-label="' + c.code + ' 환율"> 원</span>' +
+        '</label>';
+    });
+    host.innerHTML = html;
+    var updated = el('rateUpdatedAt');
+    if(updated){
+      updated.textContent = state.trip.ratesUpdatedAt
+        ? '마지막 업데이트: ' + state.trip.ratesUpdatedAt
+        : '기본값으로 시작했어요. 최신 환율을 불러오거나 직접 입력해 주세요.';
+    }
+  }
+
+  function renderTravelers(){
+    var host = el('travelerList');
+    if(!host) return;
+    var html = '';
+    state.trip.travelers.forEach(function(t){
+      html += '<div class="traveler-row">' +
+        '<input type="text" class="traveler-name" data-tid="' + escapeHtml(t.id) + '" maxlength="20" ' +
+        'value="' + escapeHtml(t.name) + '" aria-label="동행자 이름">' +
+        '<button type="button" class="icon-btn danger" data-del-traveler="' + escapeHtml(t.id) + '" aria-label="' + escapeHtml(t.name) + ' 삭제">✕</button>' +
+        '</div>';
+    });
+    host.innerHTML = html;
+    var count = el('travelerCount');
+    if(count) count.textContent = state.trip.travelers.length + '명';
+  }
+
+  function renderSettings(){
+    var titleInput = el('sTripTitle');
+    if(titleInput && document.activeElement !== titleInput) titleInput.value = state.trip.title || '';
+
+    var ccySel = el('sDefaultCurrency');
+    if(ccySel && !ccySel.options.length){
+      var opts = '';
+      CURRENCIES.forEach(function(c){
+        opts += '<option value="' + c.code + '">' + c.code + ' · ' + escapeHtml(c.name) + '</option>';
+      });
+      ccySel.innerHTML = opts;
+    }
+    if(ccySel) ccySel.value = state.trip.currency;
+
+    if(!isEditingWithin('#rateList')) renderRates();
+    if(!isEditingWithin('#travelerList')) renderTravelers();
+
+    var link = el('shareLink');
+    if(link) link.value = shareUrl();
+    var codeText = el('tripCodeText');
+    if(codeText) codeText.textContent = tripCode;
+
+    var cfgInput = el('fbConfigInput');
+    if(cfgInput && document.activeElement !== cfgInput){
+      var cfg = savedConfig();
+      var cfgText = cfg ? JSON.stringify(cfg, null, 2) : '';
+      if(!cfgInput.value.trim() || cfgInput.value === lastCfgText) cfgInput.value = cfgText;
+      lastCfgText = cfgText;
+    }
+    renderSyncStatus();
+  }
+
+  function render(){
+    renderHeader();
+    renderList();
+    renderSettlement();
+    renderSummary();
+    if(view.tab === 'settings') renderSettings();
+  }
+
+  /* ============================================================
+     5. 지출 추가 · 수정 · 삭제
+     ============================================================ */
+  function fillExpenseSelects(){
+    var catHtml = '';
+    CATEGORIES.forEach(function(c){
+      catHtml += '<option value="' + c.key + '">' + c.icon + ' ' + c.label + '</option>';
+    });
+    el('fCategory').innerHTML = catHtml;
+
+    var ccyHtml = '';
+    CURRENCIES.forEach(function(c){
+      ccyHtml += '<option value="' + c.code + '">' + c.code + ' · ' + escapeHtml(c.name) + '</option>';
+    });
+    el('fCurrency').innerHTML = ccyHtml;
+  }
+
+  function openExpenseModal(id){
+    editingId = id || null;
+    var exp = editingId ? state.expenses[editingId] : null;
+    if(editingId && !exp){ editingId = null; }
+
+    fillExpenseSelects();
+
+    el('expenseModalTitle').textContent = exp ? '지출 수정' : '지출 추가';
+    el('fSubmit').textContent = exp ? '수정 저장' : '저장';
+
+    el('fDate').value = exp ? exp.date : todayISO();
+    el('fCategory').value = exp ? exp.category : 'food';
+    el('fTitle').value = exp ? exp.title : '';
+    el('fAmount').value = exp ? String(exp.amount) : '';
+    el('fCurrency').value = exp ? exp.currency : (state.trip.currency || 'JPY');
+
+    var payerHtml = '';
+    state.trip.travelers.forEach(function(t){
+      payerHtml += '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(t.name) + '</option>';
+    });
+    el('fPayer').innerHTML = payerHtml;
+    el('fPayer').value = exp ? exp.payerId : state.trip.travelers[0].id;
+
+    var splitIds = exp ? exp.splitIds.slice() : state.trip.travelers.map(function(t){ return t.id; });
+    var splitHtml = '';
+    state.trip.travelers.forEach(function(t){
+      var on = splitIds.indexOf(t.id) >= 0;
+      splitHtml += '<label class="check"><input type="checkbox" value="' + escapeHtml(t.id) + '"' +
+        (on ? ' checked' : '') + '><span>' + escapeHtml(t.name) + '</span></label>';
+    });
+    el('fSplit').innerHTML = splitHtml;
+
+    updateFxPreview();
+    updateSplitPreview();
+
+    el('expenseModal').hidden = false;
+    document.body.classList.add('modal-open');
+    setTimeout(function(){ el('fTitle').focus(); }, 60);
+  }
+
+  function closeExpenseModal(){
+    el('expenseModal').hidden = true;
+    document.body.classList.remove('modal-open');
+    editingId = null;
+  }
+
+  function getSplitIds(){
+    var boxes = el('fSplit').querySelectorAll('input[type=checkbox]');
+    var ids = [];
+    for(var i=0;i<boxes.length;i++){ if(boxes[i].checked) ids.push(boxes[i].value); }
+    return ids;
+  }
+
+  function currentRateFor(code){
+    if(code === 'KRW') return 1;
+    var r = clampNum(state.trip.rates[code]);
+    return r > 0 ? r : 0;
+  }
+
+  function updateFxPreview(){
+    var code = el('fCurrency').value;
+    var amount = parseAmount(el('fAmount').value);
+    var rate = currentRateFor(code);
+    var text;
+    if(!amount){
+      text = '금액을 입력하면 원화 환산액이 보여요.';
+    }else if(!rate){
+      text = '이 통화의 환율이 없어요. 설정·공유 탭에서 환율을 먼저 입력해 주세요.';
+    }else{
+      text = '원화로 약 ' + formatWon(amount * rate) + ' · 1 ' + code + ' = ' + formatRate(rate) + '원';
+    }
+    el('fxPreview').textContent = text;
+    updateSplitPreview();
+  }
+
+  function updateSplitPreview(){
+    var ids = getSplitIds();
+    var amount = parseAmount(el('fAmount').value);
+    var code = el('fCurrency').value;
+    var rate = currentRateFor(code);
+    var krw = Math.round(amount * rate);
+    var text;
+    if(!ids.length){
+      text = '함께 쓴 사람을 한 명 이상 골라 주세요.';
+    }else if(!krw){
+      text = ids.length + '명이 나눠요.';
+    }else{
+      var parts = splitEvenly(krw, ids.length);
+      text = ids.length + '명이 나눠서 1인당 약 ' + formatWon(parts[0]) +
+        (ids.length > 1 && parts[0] !== parts[parts.length-1] ? ' (1원 차이는 앞사람부터)' : '');
+    }
+    el('splitPreview').textContent = text;
+  }
+
+  function saveExpense(ev){
+    ev.preventDefault();
+    var date = el('fDate').value;
+    var title = el('fTitle').value.trim();
+    var amount = parseAmount(el('fAmount').value);
+    var currency = el('fCurrency').value;
+    var category = el('fCategory').value;
+    var payerId = el('fPayer').value;
+    var splitIds = getSplitIds();
+    var travelerIds = state.trip.travelers.map(function(t){ return t.id; });
+
+    if(!state.trip.travelers.length){ toast('동행자를 먼저 추가해 주세요.'); return; }
+    if(!splitIds.length){ toast('함께 쓴 사람을 한 명 이상 골라 주세요.'); return; }
+
+    /* 동행자가 바뀌어서 남은 값이면 첫 동행자로 보정 */
+    if(travelerIds.indexOf(payerId) < 0) payerId = travelerIds[0];
+    splitIds = splitIds.filter(function(id){ return travelerIds.indexOf(id) >= 0; });
+    if(!splitIds.length) splitIds = travelerIds.slice();
+
+    if(!isValidISODate(date)){ toast('날짜를 확인해 주세요.'); return; }
+    if(!title){ toast('항목명을 입력해 주세요.'); el('fTitle').focus(); return; }
+    if(!amount || amount <= 0){ toast('금액을 0보다 크게 입력해 주세요.'); el('fAmount').focus(); return; }
+
+    var rate = currentRateFor(currency);
+    if(currency !== 'KRW' && !rate){
+      toast(currency + ' 환율이 없어요. 설정에서 먼저 입력해 주세요.');
+      return;
+    }
+
+    var existing = editingId ? state.expenses[editingId] : null;
+    if(existing && existing.currency === currency && clampNum(existing.rate) > 0){
+      rate = clampNum(existing.rate); /* 수정할 때는 기록 당시 환율 유지 */
+    }
+
+    var now = Date.now();
+    var expense = {
+      id: existing ? existing.id : uid(),
+      date: date,
+      title: title.slice(0, 80),
+      category: category,
+      amount: Math.round(amount * 100) / 100,
+      currency: currency,
+      rate: rate,
+      payerId: payerId,
+      splitIds: splitIds,
+      createdAt: existing ? existing.createdAt : now,
+      updatedAt: now
+    };
+
+    mutate(function(){ state.expenses[expense.id] = expense; });
+    closeExpenseModal();
+    toast(existing ? '지출을 수정했어요.' : '지출을 저장했어요.');
+  }
+
+  function removeExpense(id){
+    var exp = state.expenses[id];
+    if(!exp) return;
+    var label = exp.title || '이 지출';
+    if(!confirm("'" + label + "'을(를) 삭제할까요?\n삭제하면 정산 금액도 다시 계산돼요.")) return;
+    mutate(function(){ delete state.expenses[id]; });
+    toast('삭제했어요.');
+  }
+
+  /* ============================================================
+     6. 설정 동작
+     ============================================================ */
+  function shareUrl(){
+    var base;
+    if(location.origin && location.origin !== 'null' && location.protocol !== 'file:'){
+      base = location.origin + location.pathname;
+    }else{
+      base = location.href.split('?')[0];
+    }
+    return base + '?trip=' + encodeURIComponent(tripCode);
+  }
+
+  function addTraveler(){
+    var input = el('travelerInput');
+    var name = String(input.value || '').trim().slice(0, 20);
+    if(!name){ toast('동행자 이름을 입력해 주세요.'); input.focus(); return; }
+    if(state.trip.travelers.some(function(t){ return t.name === name; })){
+      toast('같은 이름의 동행자가 이미 있어요.');
+      return;
+    }
+    if(state.trip.travelers.length >= 20){
+      toast('동행자는 20명까지 추가할 수 있어요.');
+      return;
+    }
+    mutate(function(){
+      state.trip.travelers.push({id: uid(), name: name});
+    });
+    input.value = '';
+    renderTravelers();
+    toast(name + ' 님을 추가했어요.');
+  }
+
+  function renameTraveler(id, name){
+    name = String(name || '').trim().slice(0, 20);
+    var traveler = findTraveler(id);
+    if(!traveler) return;
+    if(!name){ renderTravelers(); return; }
+    if(state.trip.travelers.some(function(t){ return t.id !== id && t.name === name; })){
+      toast('같은 이름의 동행자가 이미 있어요.');
+      renderTravelers();
+      return;
+    }
+    if(traveler.name === name) return;
+    mutate(function(){ traveler.name = name; });
+    renderTravelers();
+  }
+
+  function deleteTraveler(id){
+    var travelers = state.trip.travelers;
+    if(travelers.length <= 1){ toast('동행자는 한 명 이상 있어야 해요.'); return; }
+    var traveler = findTraveler(id);
+    if(!traveler) return;
+
+    var paidCount = expenseList(state).filter(function(e){ return e.payerId === id; }).length;
+    var msg = "'" + traveler.name + "' 님을 동행자에서 뺄까요?";
+    if(paidCount) msg += '\n결제자로 기록된 지출 ' + paidCount + '건은 첫 번째 동행자에게 넘어가요.';
+    msg += '\n이 사람이 포함된 나눔에서도 빠지고, 정산이 다시 계산돼요.';
+    if(!confirm(msg)) return;
+
+    mutate(function(){
+      state.trip.travelers = state.trip.travelers.filter(function(t){ return t.id !== id; });
+      var fallback = state.trip.travelers[0].id;
+      Object.keys(state.expenses).forEach(function(k){
+        var e = state.expenses[k];
+        if(e.payerId === id) e.payerId = fallback;
+        if(e.splitIds){
+          e.splitIds = e.splitIds.filter(function(x){ return x !== id; });
+          if(!e.splitIds.length) e.splitIds = state.trip.travelers.map(function(t){ return t.id; });
+        }
+      });
+    });
+    renderTravelers();
+    toast(traveler.name + ' 님을 뺐어요.');
+  }
+
+  function fetchRates(){
+    var btn = el('fetchRatesBtn');
+    if(typeof fetch !== 'function'){
+      toast('이 브라우저에서는 환율을 자동으로 불러올 수 없어요. 직접 입력해 주세요.');
+      return;
+    }
+    if(btn){ btn.disabled = true; btn.textContent = '불러오는 중…'; }
+    fetch('https://open.er-api.com/v6/latest/KRW', {cache:'no-store'})
+      .then(function(res){
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function(data){
+        if(!data || data.result !== 'success' || !data.rates) throw new Error('no rates');
+        var changed = 0;
+        Object.keys(state.trip.rates).forEach(function(code){
+          if(code === 'KRW') return;
+          var perKrw = clampNum(data.rates[code]);
+          if(perKrw > 0){
+            state.trip.rates[code] = smartRate(1 / perKrw);
+            changed++;
+          }
+        });
+        state.trip.ratesUpdatedAt = data.time_last_update_utc || todayISO();
+        state.updatedAt = Date.now();
+        persistLocal();
+        renderRates();
+        renderHeader();
+        schedulePush();
+        toast('환율 ' + changed + '개를 새로 불러왔어요.');
+      })
+      .catch(function(){
+        toast('환율을 불러오지 못했어요. 직접 입력해 주세요.');
+      })
+      .then(function(){
+        if(btn){ btn.disabled = false; btn.textContent = '최신 환율 불러오기'; }
+      });
+  }
+
+  function saveRates(){
+    var inputs = el('rateList').querySelectorAll('[data-rate]');
+    var next = {};
+    var invalid = [];
+    for(var i=0;i<inputs.length;i++){
+      var code = inputs[i].getAttribute('data-rate');
+      var v = parseFloat(inputs[i].value);
+      if(!isFinite(v) || v <= 0){ invalid.push(code); continue; }
+      next[code] = v;
+    }
+    if(invalid.length){ toast('환율을 확인해 주세요: ' + invalid.join(', ')); return; }
+
+    var applyExisting = el('applyToExisting').checked;
+    mutate(function(){
+      Object.keys(next).forEach(function(code){ state.trip.rates[code] = next[code]; });
+      state.trip.ratesUpdatedAt = '직접 입력 (' + todayISO() + ')';
+      if(applyExisting){
+        Object.keys(state.expenses).forEach(function(id){
+          var e = state.expenses[id];
+          if(e.currency !== 'KRW'){
+            e.rate = state.trip.rates[e.currency];
+            e.updatedAt = Date.now();
+          }
+        });
+      }
+    });
+    el('applyToExisting').checked = false;
+    renderRates();
+    toast(applyExisting ? '환율을 저장하고 기존 지출에도 적용했어요.' : '환율을 저장했어요.');
+  }
+
+  function parseConfigInput(text){
+    text = String(text || '').trim();
+    if(!text) return null;
+    if(/^https?:\/\//i.test(text)) return {databaseURL: text};
+    if(text.charAt(0) === '{'){
+      var obj = JSON.parse(text);
+      return obj && typeof obj === 'object' ? obj : null;
+    }
+    var out = {};
+    text.split(/\n+/).forEach(function(line){
+      var m = line.match(/^\s*([A-Za-z0-9_]+)\s*[=:]\s*"?([^",]+)"?\s*,?\s*$/);
+      if(m) out[m[1]] = m[2].trim();
+    });
+    return out;
+  }
+
+  function connectFromInput(){    var text = el('fbConfigInput').value;
+    var cfg;
+    try{
+      cfg = parseConfigInput(text);
+    }catch(e){
+      toast('설정 형식이 올바르지 않아요. Firebase 콘솔의 firebaseConfig를 JSON으로 붙여 넣어 주세요.');
+      return;
+    }
+    if(!cfg || !cfg.databaseURL){
+      toast('databaseURL이 필요해요. Firebase 콘솔의 설정값을 붙여 넣어 주세요.');
+      return;
+    }
+    try{
+      localStorage.setItem(LS.cfg, JSON.stringify(cfg));
+    }catch(e){}
+    connectFirebase(cfg);
+    toast('실시간 연결을 시도했어요.');
+  }
+
+  function pullRemote(){
+    if(!fbState.ref){ toast('먼저 실시간 연결을 해 주세요.'); return; }
+    if(!confirm('서버에 있는 기록으로 이 기기를 바꿀까요?\n이 기기에서 아직 올리지 않은 변경은 사라질 수 있어요.')) return;
+    fbState.ref.once('value').then(function(snap){
+      var val = snap.val();
+      if(!val || !val.trip){ toast('서버에 아직 기록이 없어요.'); return; }
+      applyRemoteState(normalizeState(val));
+      toast('서버 기록을 다시 불러왔어요.');
+    }).catch(function(){
+      toast('서버 기록을 불러오지 못했어요.');
+    });
+  }
+
+  function handleDisconnectClick(){
+    if(!fbState.ref && fbState.status !== 'error'){
+      toast('지금은 로컬 모드예요.');
+      return;
+    }
+    if(!confirm('실시간 연결을 끊을까요?\n이 기기에 저장된 기록은 그대로 남아요.')) return;
+    disconnectFirebase(false);
+    renderSettings();
+    toast('실시간 연결을 끊었어요.');
+  }
+
+  function pushLocal(){
+    if(!fbState.ref){ toast('먼저 실시간 연결을 해 주세요.'); return; }
+    if(!confirm('이 기기의 기록으로 서버를 덮어쓸까요?\n동행자가 입력한 최신 내용이 있으면 사라질 수 있어요.')) return;
+    forcePushAll();
+    toast('이 기기의 기록을 서버로 올렸어요.');
+  }
+
+  function exportJson(){
+    var payload = {
+      app: 'travel-ledger',
+      version: APP_VERSION,
+      tripCode: tripCode,
+      exportedAt: new Date().toISOString(),
+      data: state
+    };
+    var text = JSON.stringify(payload, null, 2);
+    var blob = new Blob([text], {type: 'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'travel-ledger-' + tripCode + '-' + todayISO() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    toast('JSON 파일로 내보냈어요.');
+  }
+
+  function importJsonFile(file){
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var parsed = JSON.parse(String(reader.result));
+        var payload = (parsed && parsed.data) ? parsed.data : parsed;
+        if(!payload || !payload.trip) throw new Error('여행 가계부 데이터가 아니에요');
+        var count = payload.expenses ? Object.keys(payload.expenses).length : 0;
+        if(!confirm('이 파일의 기록으로 지금 기록을 바꿀까요? (지출 ' + count + '건)')) return;
+        state = normalizeState(payload);
+        state.updatedAt = Date.now();
+        persistLocal();
+        render();
+        schedulePush();
+        toast('기록을 가져왔어요.');
+      }catch(e){
+        toast('가져오지 못했어요: ' + (e && e.message ? e.message : '형식 오류'));
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function joinTrip(){
+    var code = sanitizeTripCode(el('joinCodeInput').value);
+    if(!code){ toast('여행 코드를 입력해 주세요.'); return; }
+    if(code === tripCode){ toast('지금 이 여행에 있어요.'); return; }
+    try{ localStorage.setItem(LS.trip, code); }catch(e){}
+    var url = new URL(location.href);
+    url.searchParams.set('trip', code);
+    location.href = url.toString();
+  }
+
+  /* ============================================================
+     7. 탭 · 초기화
+     ============================================================ */
+  var TAB_NAMES = ['list', 'settle', 'summary', 'settings'];
+
+  function setTab(name){
+    if(TAB_NAMES.indexOf(name) < 0) name = 'list';
+    view.tab = name;
+    TAB_NAMES.forEach(function(t){
+      var panel = el('tab-' + t);
+      if(panel) panel.hidden = (t !== name);
+    });
+    var buttons = document.querySelectorAll('.tabbar button');
+    for(var i=0;i<buttons.length;i++){
+      var b = buttons[i];
+      var active = b.getAttribute('data-tab') === name;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    if(name === 'list') renderList();
+    if(name === 'settle') renderSettlement();
+    if(name === 'summary') renderSummary();
+    if(name === 'settings') renderSettings();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  function resolveTripCode(){
+    var code = '';
+    try{
+      code = sanitizeTripCode(new URLSearchParams(location.search).get('trip'));
+    }catch(e){}
+    if(!code){
+      try{ code = sanitizeTripCode(localStorage.getItem(LS.trip)); }catch(e){}
+    }
+    if(!code) code = makeTripCode();
+    try{ localStorage.setItem(LS.trip, code); }catch(e){}
+    try{
+      var url = new URL(location.href);
+      if(url.searchParams.get('trip') !== code){
+        url.searchParams.set('trip', code);
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    }catch(e){}
+    return code;
+  }
+
+  function bindEvents(){
+    var tabs = document.querySelectorAll('.tabbar button');
+    for(var i=0;i<tabs.length;i++){
+      (function(btn){
+        btn.addEventListener('click', function(){ setTab(btn.getAttribute('data-tab')); });
+      })(tabs[i]);
+    }
+
+    el('addExpenseBtn').addEventListener('click', function(){ openExpenseModal(null); });
+
+    el('expenseList').addEventListener('click', function(ev){
+      var target = ev.target;
+      var editBtn = target.closest ? target.closest('[data-edit]') : null;
+      if(editBtn){ openExpenseModal(editBtn.getAttribute('data-edit')); return; }
+      var delBtn = target.closest ? target.closest('[data-del]') : null;
+      if(delBtn){ removeExpense(delBtn.getAttribute('data-del')); return; }
+      var addBtn = target.closest ? target.closest('[data-add]') : null;
+      if(addBtn){ openExpenseModal(null); }
+    });
+
+    el('searchInput').addEventListener('input', function(){
+      view.search = this.value;
+      renderList();
+    });
+
+    el('payerFilter').addEventListener('change', function(){
+      view.payer = this.value;
+      renderList();
+    });
+
+    el('categoryChips').addEventListener('click', function(ev){
+      var chip = ev.target.closest ? ev.target.closest('[data-cat]') : null;
+      if(!chip) return;
+      view.category = chip.getAttribute('data-cat');
+      renderList();
+    });
+
+    /* ----- 지출 모달 ----- */
+    var form = el('expenseForm');
+    form.addEventListener('submit', saveExpense);
+    el('fAmount').addEventListener('input', updateFxPreview);
+    el('fCurrency').addEventListener('change', updateFxPreview);
+    el('fSplit').addEventListener('change', updateSplitPreview);
+
+    el('toggleAllSplit').addEventListener('click', function(){
+      var boxes = el('fSplit').querySelectorAll('input[type=checkbox]');
+      var allOn = true;
+      for(var i=0;i<boxes.length;i++){ if(!boxes[i].checked) allOn = false; }
+      for(var j=0;j<boxes.length;j++){ boxes[j].checked = !allOn; }
+      updateSplitPreview();
+    });
+
+    var closers = document.querySelectorAll('[data-close-modal]');
+    for(var c=0;c<closers.length;c++){
+      closers[c].addEventListener('click', closeExpenseModal);
+    }
+    el('expenseModal').addEventListener('click', function(ev){
+      if(ev.target === this) closeExpenseModal();
+    });
+    document.addEventListener('keydown', function(ev){
+      if(ev.key === 'Escape' && !el('expenseModal').hidden) closeExpenseModal();
+    });
+
+    /* ----- 설정 ----- */
+    var titleInput = el('sTripTitle');
+    titleInput.addEventListener('change', function(){
+      var value = this.value.trim().slice(0, 40) || '새 여행';
+      if(value === state.trip.title) return;
+      mutate(function(){ state.trip.title = value; });
+      toast('여행 제목을 저장했어요.');
+    });
+
+    el('sDefaultCurrency').addEventListener('change', function(){
+      var code = this.value;
+      mutate(function(){ state.trip.currency = code; });
+      toast('기본 통화를 ' + code + '(으)로 바꿨어요.');
+    });
+
+    el('fetchRatesBtn').addEventListener('click', fetchRates);
+    el('saveRatesBtn').addEventListener('click', saveRates);
+
+    el('travelerList').addEventListener('change', function(ev){
+      var input = ev.target;
+      if(!input.getAttribute || !input.getAttribute('data-tid')) return;
+      renameTraveler(input.getAttribute('data-tid'), input.value);
+    });
+    el('travelerList').addEventListener('click', function(ev){
+      var btn = ev.target.closest ? ev.target.closest('[data-del-traveler]') : null;
+      if(!btn) return;
+      deleteTraveler(btn.getAttribute('data-del-traveler'));
+    });
+    el('addTravelerBtn').addEventListener('click', addTraveler);
+    el('travelerInput').addEventListener('keydown', function(ev){
+      if(ev.key === 'Enter'){ ev.preventDefault(); addTraveler(); }
+    });
+
+    el('copyLinkBtn').addEventListener('click', function(){ copyAndToast(shareUrl()); });
+    el('shareLink').addEventListener('click', function(){ this.select(); });
+    el('joinBtn').addEventListener('click', joinTrip);
+    el('joinCodeInput').addEventListener('keydown', function(ev){
+      if(ev.key === 'Enter'){ ev.preventDefault(); joinTrip(); }
+    });
+
+    el('fbConnectBtn').addEventListener('click', connectFromInput);
+    el('fbDisconnectBtn').addEventListener('click', handleDisconnectClick);
+    el('pushLocalBtn').addEventListener('click', pushLocal);
+    el('pullRemoteBtn').addEventListener('click', pullRemote);
+
+    el('exportBtn').addEventListener('click', exportJson);
+    el('importBtn').addEventListener('click', function(){ el('importFile').click(); });
+    el('importFile').addEventListener('change', function(){
+      var file = this.files && this.files[0];
+      this.value = '';
+      if(file) importJsonFile(file);
+    });
+
+    el('clearExpensesBtn').addEventListener('click', function(){
+      var count = Object.keys(state.expenses).length;
+      if(!count){ toast('지울 지출 기록이 없어요.'); return; }
+      if(!confirm('이 여행의 지출 ' + count + '건을 모두 지울까요?')) return;
+      if(!confirm('정말 지울게요? 되돌릴 수 없어요.')) return;
+      mutate(function(){ state.expenses = {}; });
+      toast('지출 기록을 모두 지웠어요.');
+    });
+
+    window.addEventListener('online', function(){ schedulePush(); });
+    window.addEventListener('offline', function(){
+      if(fbState.ref) setSyncState('connecting', '연결 대기 중', '인터넷이 끊겼어요. 이 기기에는 계속 저장되고 있어요.');
+    });
+  }
+
+  function init(){
+    tripCode = resolveTripCode();
+    var loaded = loadLocal(tripCode);
+    state = loaded || createDefaultState();
+    if(!loaded) persistLocal();
+
+    bindEvents();
+    render();
+    setTab('list');
+    renderSyncStatus();
+
+    var cfg = savedConfig();
+    if(cfg) connectFirebase(cfg);
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  }else{
+    init();
+  }
+})();
+</script>
+</body>
+</html>
